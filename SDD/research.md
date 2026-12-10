@@ -6,6 +6,7 @@ Decisiones técnicas tomadas para cumplir `spec.md` dentro del stack de `constit
 
 > **v2 (constitución v2.0.0, spec v2)**: R14–R21 agregan las decisiones del mock en el navegador.
 > **v3 (constitución v2.1.0, spec v3)**: R22–R32 agregan REST, disponibilidad, interfaz y Actions.
+> **v4 (constitución v3.0.0, spec v4)**: R33–R35 agregan Jest con MSW, cobertura y Cypress.
 > Las decisiones marcadas como *Reemplazada en v2* se conservan para la trazabilidad.
 
 ## R1. Versiones del stack (ajustada en v2: ver R14)
@@ -110,7 +111,7 @@ Decisiones técnicas tomadas para cumplir `spec.md` dentro del stack de `constit
 - **Alternatives considered**: imágenes locales en `client/public` (requieren conseguir y versionar
   archivos). Si las prefieres, se cambia solo el valor en `mocks.js`.
 
-## R12. Alcance de las pruebas
+## R12. Alcance de las pruebas — *reemplazada en v4: ver R33 y R34*
 
 - **Decision**: Vitest para las funciones puras `calcularNoches`, `calcularTotal` y
   `validarReserva`. Testing Library para comprobar que `FormularioReserva` muestra el mensaje de
@@ -199,7 +200,7 @@ Decisiones técnicas tomadas para cumplir `spec.md` dentro del stack de `constit
   esquema. La barra muestra siempre "Mis reservas".
 - **Rationale**: constitución v2.0.0, § Sesión.
 
-## R21. Pruebas en v2
+## R21. Pruebas en v2 — *reemplazada en v4: ver R33 y R34*
 
 - **Decision**: las pruebas de FR-030 no cambian (11 casos). El mock y la persistencia no se
   prueban (constitución II).
@@ -303,10 +304,58 @@ Decisiones técnicas tomadas para cumplir `spec.md` dentro del stack de `constit
   apilado del total y el botón en móvil.
 - **Rationale**: cumple FR-040 sin cambiar componentes.
 
-## R32. Pruebas en navegadores
+## R32. Pruebas en navegadores — *ajustada en v4: las E2E dentro del proyecto van en R35*
 
 - **Decision**: Chrome y Firefox, más la vista móvil emulada, se recorren de forma automatizada
   con un script de apoyo **fuera del proyecto** (no agrega dependencias). Edge y Safari los prueba
   el autor. Los resultados se registran en la matriz del README (FR-041, FR-042).
 - **Rationale**: la constitución prohíbe pruebas E2E dentro del proyecto; esta verificación es
   manual o externa y solo deja el registro.
+
+---
+
+# Decisiones v4 (constitución v3.0.0)
+
+## R33. Pruebas unitarias con Jest, React Testing Library y MSW
+
+- **Decision**: Jest 30 reemplaza a Vitest.
+  - **Transformación**: `babel-jest` con `@babel/preset-env` (Node actual) y `@babel/preset-react`
+    (runtime automático) en `babel.config.cjs`, que solo usa Jest: Vite sigue con su plugin. Un
+    plugin de Babel de pocas líneas reemplaza `import.meta.env.BASE_URL` por `'/'`.
+  - **Entorno**: `jest-fixed-jsdom` (jsdom con `fetch`, streams y `TextEncoder` de Node, que MSW 2
+    necesita), con URL `http://localhost/`.
+  - **ESM**: algunas dependencias de MSW solo se publican como ESM (`.mjs` y `until-async`); el
+    `transformIgnorePatterns` deja que Babel las convierta.
+  - **MSW**: `mocks/server.js` crea `setupServer(...handlers)` con los mismos handlers del
+    navegador. `jest.setup.js` lo inicia con `onUnhandledRequest: 'error'`, reinicia los handlers
+    tras cada prueba y lo cierra al final. Los errores (HTTP 5xx, red caída, errores GraphQL) se
+    simulan con `server.use(..., { once: true })`.
+  - **Estado**: cada archivo de prueba tiene su propio store; `limpiarReservas()` borra las reservas
+    vía GraphQL tras cada prueba que las crea.
+  - **Alcance**: funciones de `lib/`, componentes, páginas con la app completa en `MemoryRouter`,
+    persistencia y la API mock (crear, consultar, modificar y eliminar).
+- **Rationale**: cumple la constitución v3.0.0 usando los handlers reales: las pruebas ejercitan el
+  mismo contrato REST + GraphQL que la app publicada.
+- **Alternatives considered**: mockear `fetch` con `jest.fn()` (no usa MSW y se aleja del
+  contrato); Jest en modo ESM nativo (experimental y con más configuración).
+
+## R34. Cobertura mínima
+
+- **Decision**: `npm run test:coverage` ejecuta `jest --coverage` con `coverageThreshold` global de
+  50 % en `statements`, `functions` y `lines`. Se mide todo `client/src/` salvo `main.jsx` y
+  `mocks/browser.js` (arranque del service worker con top-level await, propio del navegador), los
+  archivos de prueba y `src/test/`.
+- **Rationale**: el umbral hace fallar la ejecución si la cobertura baja (FR-043).
+- **Alternatives considered**: medir solo `lib/` (no refleja el código de la app).
+
+## R35. Pruebas E2E con Cypress
+
+- **Decision**: Cypress 16 con `baseUrl` `http://localhost:5173`. La API la atiende MSW en el
+  navegador, igual que en Pages; Cypress limpia `localStorage` entre pruebas. `npm run test:e2e`
+  usa `start-server-and-test` para levantar Vite, correr `cypress run` y cerrarlo; `cy:open` abre el
+  modo interactivo. Seis flujos en `cypress/e2e/viajex.cy.js`: explorar destinos, validaciones,
+  crear con total en vivo, modificar y recargar, eliminar cancelando y aceptando, y la ruta 404.
+  `window.confirm` se controla con `cy.stub`.
+- **Rationale**: cumple FR-044 (al menos 4) recorriendo la app como el usuario.
+- **Alternatives considered**: Playwright (no es la herramienta pedida); correr las E2E en el
+  workflow de Actions (no se pidió; queda para una versión futura).
