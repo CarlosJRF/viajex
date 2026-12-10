@@ -31,6 +31,9 @@
 
 ## Notes
 
+- Iteración 5 (spec v4, constitución v3.0.0): pruebas unitarias con Jest, React Testing Library y
+  MSW con cobertura mínima del 50 % (FR-030, FR-043) y E2E con Cypress (FR-044, SC-011). Los 16
+  puntos siguen cumpliéndose.
 - Iteración 4 (spec v3, constitución v2.1.0): REST, disponibilidad informativa (D2-B), 404,
   accesibilidad, responsividad, Actions, README y navegadores. Los 16 puntos siguen cumpliéndose.
 - Iteración 3 (spec v2, constitución v2.0.0): sin login, mock en el navegador, `localStorage` y
@@ -39,6 +42,6 @@
 - Iteración 2. Q1 resuelta (opción B): las fechas de una reserva se pueden modificar. La
   constitución se enmendó a v1.1.0 para permitirlo.
 - Excepción aprobada por el usuario: los requisitos mencionan el stack (mutations GraphQL,
-  `useState`, `createMockStore`, `mocks.js`, Vitest). El stack forma parte de los límites del
+  `useState`, `createMockStore`, `mocks.js`, Jest, MSW, Cypress). El stack forma parte de los límites del
   proyecto definidos en `constitucion.md`. Los criterios de éxito siguen sin mencionar tecnología.
 - Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`

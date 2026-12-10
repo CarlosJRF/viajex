@@ -24,7 +24,8 @@ El stack es fijo y NO DEBE ampliarse sin enmendar esta constitución:
 - **Consumo de la API:** `fetch` nativo hacia los endpoints mock: REST para el listado de
   destinos (`GET /api/destinos`) y GraphQL (`/graphql`) para el detalle de cada destino y las
   reservas. El código de la app (páginas, componentes y `lib/`) NO DEBE usar Apollo Client ni otra
-  librería GraphQL o HTTP; la única excepción es el módulo del mock (`client/src/mocks/`).
+  librería GraphQL o HTTP; las únicas excepciones son el módulo del mock (`client/src/mocks/`) y
+  los archivos de prueba, que usan MSW para simular respuestas del backend.
 - **Manejo de estado:** `useState` y `useEffect`, con actualización fluida de la interfaz. NO
   DEBEN usarse librerías de estado global.
 - **Backend:** API mock que corre en el navegador: Mock Service Worker (`msw`) simula el endpoint
@@ -35,8 +36,14 @@ El stack es fijo y NO DEBE ampliarse sin enmendar esta constitución:
 - **Publicación:** sitio estático en GitHub Pages, servido desde la rama `gh-pages`. Un workflow
   de GitHub Actions compila la app y sube el resultado a esa rama.
 - **Lenguaje:** JavaScript (sin TypeScript), HTML y CSS con Tailwind.
-- **Pruebas:** Vitest + Testing Library, solo en el cliente y solo para la lógica clave: cálculo
-  del total de la reserva y validaciones. NO DEBEN probarse el mock ni flujos de extremo a extremo.
+- **Pruebas:** solo en el cliente, en dos niveles:
+  - **Unitarias:** Jest + React Testing Library. MSW (`msw/node`) DEBE simular todas las
+    respuestas del backend (REST y GraphQL); ninguna prueba accede a una red real. La cobertura
+    DEBE ser de al menos el 50 % en sentencias, funciones y líneas.
+  - **De extremo a extremo (E2E):** Cypress, sobre la app en el navegador con su API mock. DEBE
+    haber al menos 4 pruebas que simulen acciones del usuario en el frontend.
+  - Se permiten las piezas que estas herramientas exigen para funcionar (Babel para Jest, entorno
+    jsdom, arranque del servidor de desarrollo para Cypress).
 
 **Razón:** un stack acotado mantiene el foco en React y en el contrato GraphQL.
 
@@ -56,7 +63,8 @@ cambio exige enmendar esta constitución.
 - Los identificadores (tipos, campos, funciones y componentes) DEBEN estar en español, por
   ejemplo `Destino`, `crearReserva`, `TarjetaVuelo`. Se exceptúan los nombres propios de React
   y de las librerías (`useState`, `props`, etc.) y los nombres que siguen la convención de una
-  librería, como `mocks/browser.js`, `mocks/handlers.js`, `worker` y `handlers` de MSW.
+  librería, como `mocks/browser.js`, `mocks/handlers.js`, `mocks/server.js`, `worker`, `server` y
+  `handlers` de MSW, y los archivos de configuración de Jest y Cypress.
 - El código DEBE organizarse en componentes reutilizables, con estructura clara y modular.
 
 **Razón:** coherencia lingüística con el dominio y legibilidad para fines académicos.
@@ -147,11 +155,13 @@ proyecto/
 │       ├── graphql/          # queries y mutations como texto (destinos.js)
 │       ├── lib/api.js        # función de apoyo con fetch hacia /graphql
 │       └── mocks/            # API mock REST + GraphQL en el navegador (MSW + createMockStore)
+│   └── cypress/e2e/          # pruebas E2E con Cypress (*.cy.js)
 ├── .github/workflows/        # Actions: compila y sube el sitio a la rama gh-pages
 └── (sin server/)             # GitHub Pages solo sirve archivos estáticos
 ```
 
-Las pruebas se ubican junto al archivo que prueban (`*.test.js`).
+Las pruebas unitarias se ubican junto al archivo que prueban (`*.test.js` / `*.test.jsx`); sus
+utilidades comunes, en `client/src/test/`. Las pruebas E2E viven en `client/cypress/e2e/`.
 
 ### Ubicación de los documentos SDD
 
@@ -183,4 +193,4 @@ Las pruebas se ubican junto al archivo que prueban (`*.test.js`).
 - **Revisión de cumplimiento:** cada fase del flujo SDD (spec, plan, tasks, implementación) DEBE
   verificar el cumplimiento de esta constitución antes de aprobarse.
 
-**Version**: 2.2.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-11-23
+**Version**: 3.0.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-09

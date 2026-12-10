@@ -1,4 +1,4 @@
-# Quickstart: validar el sistema de reserva (v3)
+# Quickstart: validar el sistema de reserva (v4)
 
 **Plan**: [plan.md](plan.md) | **Contratos**: [contracts/](contracts/) | **Modelo**: [data-model.md](data-model.md)
 
@@ -16,14 +16,16 @@ npm run dev                    # cliente con la API mock (REST + GraphQL) en el 
 Abrir `http://localhost:5173/`. No hace falta ningún servidor: MSW atiende `/api/destinos` y
 `/graphql`.
 
-## Pruebas automáticas (FR-030)
+## Pruebas automáticas (FR-030, FR-043, FR-044)
 
 ```bash
-npm test
+npm test                                # unitarias con Jest + React Testing Library + MSW
+npm run test:coverage --prefix client   # unitarias con reporte de cobertura
+npm run test:e2e --prefix client        # E2E con Cypress (levanta Vite en :5173)
 ```
 
-**Resultado esperado**: pasan las pruebas de `calcularNoches`, `calcularTotal`, `validarReserva` y
-`FormularioReserva` (11 casos).
+**Resultado esperado**: pasan todas las pruebas unitarias, la cobertura es de al menos el 50 % en
+sentencias, funciones y líneas (si no, el comando falla) y pasan las 6 pruebas E2E.
 
 ## Build y vista previa como en Pages
 
