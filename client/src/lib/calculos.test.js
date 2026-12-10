@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest'
 import { calcularNoches, calcularTotal } from './calculos.js'
 
 const vuelo = { precio: 300000 }

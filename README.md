@@ -23,7 +23,10 @@ Requisitos: Node.js 20 o superior.
 ```bash
 npm install --prefix client
 npm run dev        # http://localhost:5173/
-npm test           # pruebas de cálculo del total y validaciones (Vitest)
+npm test           # pruebas unitarias (Jest + React Testing Library + MSW)
+npm run test:coverage --prefix client  # pruebas con reporte de cobertura (mínimo 50 %)
+npm run test:e2e --prefix client       # pruebas E2E con Cypress (levanta Vite en :5173)
+npm run cy:open --prefix client        # Cypress interactivo (con npm run dev ya corriendo)
 VITE_BASE_PATH=/viajex/ npm run build     # client/dist, con 404.html para las rutas internas
 VITE_BASE_PATH=/viajex/ npm run preview   # http://localhost:4173/viajex/
 ```
