@@ -2,9 +2,9 @@
 
 **Branch**: `plan` | **Date**: 2026-11-23 | **Spec**: [spec.md](spec.md)
 
-**Input**: Especificación de la feature en `SDD/spec.md` v3, con `SDD/constitucion.md` v2.2.0
+**Input**: Especificación de la feature en `SDD/spec.md` v4, con `SDD/constitucion.md` v3.0.0
 
-**Versión del plan**: 3.0.2 (ver Historial de versiones)
+**Versión del plan**: 4.0.0 (ver Historial de versiones)
 
 **Note**: This template is filled in by the `/speckit-plan` command; its definition describes the execution workflow.
 
@@ -24,10 +24,13 @@ Enfoque técnico v3:
 - El hook `useConsulta` (con `AbortController`) unifica la carga de datos de las cuatro páginas.
 - Se agregan la página 404, el enlace activo, roles de accesibilidad y la revisión responsiva.
 - Un workflow de GitHub Actions prueba, compila y sube el sitio a la rama `gh-pages`.
-- El total y las validaciones siguen siendo funciones puras del cliente, las únicas piezas con
-  pruebas.
+- El total y las validaciones siguen siendo funciones puras del cliente.
+- Pruebas v4: unitarias con Jest + React Testing Library, con MSW en Node (`mocks/server.js`)
+  sirviendo los mismos handlers del navegador, y cobertura mínima del 50 %; E2E con Cypress sobre
+  el servidor de Vite (R33–R35).
 
-Detalle de las decisiones en [research.md](research.md) (R14–R21 para v2 y R22–R32 para v3).
+Detalle de las decisiones en [research.md](research.md) (R14–R21 para v2, R22–R32 para v3 y
+R33–R35 para v4).
 
 ## Technical Context
 
@@ -45,8 +48,11 @@ desarrollo y build; JSX en el cliente
 **Storage**: store en memoria de `createMockStore`, respaldado en `localStorage`
 (`viajex:reservas`)
 
-**Testing**: Vitest 3 + Testing Library (`@testing-library/react`, `@testing-library/dom`, `jsdom`),
-solo en el cliente
+**Testing**: solo en el cliente (v4):
+- Unitarias: Jest 30 + React Testing Library (`@testing-library/react`, `@testing-library/dom`,
+  `@testing-library/jest-dom`), entorno `jest-fixed-jsdom`, MSW 2 con `msw/node`; cobertura
+  mínima del 50 % en sentencias, funciones y líneas (R33, R34).
+- E2E: Cypress 16 contra Vite en `:5173`, lanzado con `start-server-and-test` (R35).
 
 **Target Platform**: navegador de escritorio moderno con soporte de service workers; sitio estático
 en GitHub Pages bajo `/viajex/` (`VITE_BASE_PATH`); en local, Vite en `:5173/`; navegadores
@@ -58,7 +64,7 @@ objetivo: Chrome, Firefox, Edge, Safari y móvil
 
 **Constraints**:
 - `fetch` nativo en el código de la app; librerías GraphQL y MSW solo dentro de
-  `client/src/mocks/`.
+  `client/src/mocks/` y de los archivos de prueba.
 - Sin latencia simulada ni botones para forzar errores (fuera de alcance en spec v3).
 - Solo `useState` y `useEffect`, sin estado global.
 - Sin TypeScript.
@@ -76,11 +82,11 @@ navegador
 | Principio | Verificación | Estado |
 |---|---|---|
 | I. Demo académica y simplicidad | Un solo paquete de app (`client/`); sin servidor; workflow de un solo job sin acciones de terceros (R30); `404.html` copiado en el build; un hook para la carga de datos | ✅ |
-| II. Stack tecnológico cerrado | React + Vite + Tailwind, React Router (`NavLink`, ruta `*`), `fetch` a REST y GraphQL, `useState`/`useEffect` (también dentro de `useConsulta`), MSW + `graphql` + `@graphql-tools/mock` + `createMockStore`, `localStorage`, Actions → `gh-pages`, JS, Vitest + Testing Library. Las librerías de mock solo viven en `client/src/mocks/` | ✅ (ver Complexity Tracking) |
+| II. Stack tecnológico cerrado | React + Vite + Tailwind, React Router (`NavLink`, ruta `*`), `fetch` a REST y GraphQL, `useState`/`useEffect` (también dentro de `useConsulta`), MSW + `graphql` + `@graphql-tools/mock` + `createMockStore`, `localStorage`, Actions → `gh-pages`, JS, Jest + React Testing Library + MSW (cobertura ≥ 50 %) y Cypress (v3.0.0). Las librerías de mock solo viven en `client/src/mocks/` y en las pruebas | ✅ (ver Complexity Tracking) |
 | III. Reglas de dominio inmutables | Un destino por reserva, inmutable al editar; vuelo, hotel y tours opcionales con al menos uno; pasajeros y fechas obligatorios y editables; fechas del vuelo rellenan la reserva y la disponibilidad es solo informativa (v2.1.0); eliminar borra; sin login; reservas en `localStorage`; CLP sin decimales; ISO en la API y `dd/mm/aaaa` en la UI | ✅ |
-| IV. Código funcional, modular y en español | Funciones puras para cálculo, validación, formato y persistencia; `useConsulta` elimina el patrón de carga repetido; `SelectorServicios` y `FormularioReserva` compartidos; `browser.js`/`handlers.js` como excepción por convención de MSW (v2.1.0) | ✅ |
+| IV. Código funcional, modular y en español | Funciones puras para cálculo, validación, formato y persistencia; `useConsulta` elimina el patrón de carga repetido; `SelectorServicios` y `FormularioReserva` compartidos; `browser.js`/`handlers.js`/`server.js` como excepción por convención de MSW (v3.0.0); pruebas en español con utilidades comunes en `src/test/` | ✅ |
 | V. Errores amigables y validación en el cliente | `solicitar()` traduce los errores de REST y GraphQL; las cancelaciones no se muestran; `validarReserva()` antes de cada mutation; la persistencia nunca lanza errores hacia la UI | ✅ |
-| VI. Cero código sombra y flujo SDD | Cada cambio se rastrea hasta un FR (FR-031–FR-042 en v2/v3; ver trazabilidad); el punto 10 (latencia y errores forzados) queda fuera por decisión del autor | ✅ |
+| VI. Cero código sombra y flujo SDD | Cada cambio se rastrea hasta un FR (FR-031–FR-042 en v2/v3 y FR-043–FR-044 en v4; ver trazabilidad); el punto 10 (latencia y errores forzados) queda fuera por decisión del autor | ✅ |
 
 **Re-evaluación tras la Fase 1**: el diseño v3 (data-model, contratos, quickstart) no agrega
 entidades, rutas ni dependencias fuera de lo anterior. ✅
@@ -90,14 +96,14 @@ entidades, rutas ni dependencias fuera de lo anterior. ✅
 ### Documentation (this feature)
 
 ```text
-SDD/                     # documentos SDD (constitución v2.2.0); cada uno con su rama
-├── constitucion.md      # v2.2.0
-├── spec.md              # v3
+SDD/                     # documentos SDD (constitución v3.0.0); cada uno con su rama
+├── constitucion.md      # v3.0.0
+├── spec.md              # v4
 ├── checklists/requirements.md
-├── plan.md              # este archivo (v3.0.2)
-├── research.md          # R1–R13 (v1) + R14–R21 (v2) + R22–R32 (v3)
+├── plan.md              # este archivo (v4.0.0)
+├── research.md          # R1–R13 (v1) + R14–R21 (v2) + R22–R32 (v3) + R33–R35 (v4)
 ├── data-model.md        # v3: fechas y disponibilidad informativas
-├── quickstart.md        # v3: escenarios 1–27 y publicación con Actions
+├── quickstart.md        # v4: pruebas unitarias, E2E, escenarios 1–27 y publicación
 ├── contracts/
 │   ├── rest.md          # v3: GET /api/destinos
 │   ├── schema.graphql   # v3: sin Query.destinos; Vuelo y Hotel con fechas y disponibilidad
@@ -112,8 +118,15 @@ package.json                   # scripts raíz que delegan en client/ (sin concu
 README.md                      # descripción, enlace, instalación, scripts, estructura, capturas, matriz
 .github/workflows/publicar.yml # prueba, compila y sube client/dist a gh-pages (R30)
 client/
-├── package.json               # + msw, graphql, @graphql-tools/mock, @graphql-tools/schema
-├── vite.config.js             # base desde VITE_BASE_PATH, plugins react + tailwind, test: jsdom
+├── package.json               # + msw, graphql, @graphql-tools/mock, @graphql-tools/schema; scripts test, test:coverage, test:e2e, cy:open
+├── vite.config.js             # base desde VITE_BASE_PATH, plugins react + tailwind
+├── babel.config.cjs           # solo para Jest: presets env + react, import.meta.env.BASE_URL → '/' (R33)
+├── jest.config.cjs            # jest-fixed-jsdom, transformación de dependencias ESM de MSW, umbral 50 % (R33, R34)
+├── jest.setup.js              # jest-dom + server.listen/resetHandlers/close (R33)
+├── cypress.config.js          # baseUrl http://localhost:5173 (R35)
+├── cypress/
+│   ├── support/e2e.js         # comandos abrirDestino y reservarCusco
+│   └── e2e/viajex.cy.js       # 6 flujos de usuario (FR-044)
 ├── index.html
 ├── public/
 │   ├── mockServiceWorker.js   # generado por `npx msw init public --save`
@@ -128,7 +141,10 @@ client/
     │   ├── persistencia.js    # cargarReservas, guardarReservas (localStorage)
     │   ├── resolvers.js       # crearStore, crearResolvers (sin usuarios)
     │   ├── handlers.js        # http.get('*/api/destinos') + graphql.operation (convención MSW)
-    │   └── browser.js         # worker = setupWorker(...handlers) (convención MSW)
+    │   ├── browser.js         # worker = setupWorker(...handlers) (convención MSW)
+    │   └── server.js          # server = setupServer(...handlers) para Jest (convención MSW, v4)
+    ├── test/
+    │   └── utilidades.jsx     # renderEnRuta, crearReserva, limpiarReservas (v4)
     ├── lib/
     │   ├── api.js             # solicitar(), consultar() (GraphQL) y obtenerJSON() (REST) con signal
     │   ├── useConsulta.js     # hook de carga con AbortController (R25)
@@ -178,7 +194,9 @@ en `SDD/`.
 | FR-020 a FR-023 (validaciones) | `validaciones.js`, `FormularioReserva` |
 | FR-024 (errores) | `api.js`, `MensajeError` |
 | FR-026 a FR-029 (cálculo y formato) | `calculos.js`, `formatos.js` |
-| FR-030 (pruebas) | `calculos.test.js`, `validaciones.test.js`, `FormularioReserva.test.jsx` |
+| FR-030 (pruebas unitarias) | `*.test.js(x)` junto a `lib/`, `components/`, `pages/` y `mocks/`; `src/test/utilidades.jsx` |
+| FR-043 (MSW y cobertura) | `mocks/server.js`, `jest.setup.js`, `jest.config.cjs` (`coverageThreshold`), `babel.config.cjs` |
+| FR-044 (E2E) | `cypress.config.js`, `cypress/support/e2e.js`, `cypress/e2e/viajex.cy.js`, script `test:e2e` |
 | FR-031 (localStorage) | `mocks/persistencia.js`, `mocks/resolvers.js` |
 | FR-032 (mock en el navegador) | `mocks/handlers.js`, `mocks/browser.js`, `mocks/schema.js`, `main.jsx`, `public/mockServiceWorker.js`, `api.js` |
 | FR-033 (GitHub Pages) | `vite.config.js` (`VITE_BASE_PATH`), `main.jsx` (`basename`), script `build` (`404.html`), `public/.nojekyll`, `.github/workflows/publicar.yml`, rama `gh-pages` |
@@ -195,7 +213,8 @@ en `SDD/`.
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
-| Dependencias no nombradas en la constitución: `@graphql-tools/schema`, `@vitejs/plugin-react`, `@tailwindcss/vite`, `jsdom`, `@testing-library/dom` | Son peers o plugins obligatorios de las librerías que la constitución fija (R2, R14) | Sin ellas no funcionan `addMocksToSchema`, Vite con JSX, Tailwind 4 ni Testing Library |
+| Dependencias no nombradas en la constitución: `@graphql-tools/schema`, `@vitejs/plugin-react`, `@tailwindcss/vite`, `@testing-library/dom` | Son peers o plugins obligatorios de las librerías que la constitución fija (R2, R14) | Sin ellas no funcionan `addMocksToSchema`, Vite con JSX, Tailwind 4 ni Testing Library |
+| Dependencias de soporte de las pruebas v4: `babel-jest`, `@babel/core`, `@babel/preset-env`, `@babel/preset-react`, `jest-environment-jsdom`, `jest-fixed-jsdom`, `@testing-library/jest-dom`, `start-server-and-test` | Jest no entiende JSX ni `import.meta` sin Babel; MSW necesita `fetch` y streams de Node dentro de jsdom; Cypress necesita el servidor de Vite levantado (R33, R35) | Sin Babel ni el entorno ajustado, Jest no carga la app ni MSW; levantar Vite a mano impide correr las E2E con un solo comando |
 
 ## Historial de versiones
 
@@ -207,3 +226,4 @@ en `SDD/`.
 | 3.0.0 | v2.1.0 / v3 | REST `GET /api/destinos`, `browser.js`/`handlers.js`, fechas y disponibilidad informativas, `useConsulta` con `AbortController`, 404, `NavLink`, roles de accesibilidad, responsividad, `VITE_BASE_PATH`, Actions → `gh-pages`, README y matriz de navegadores (R22–R32) |
 | 3.0.1 | v2.1.0 / v3 | `quickstart.md`: la vista previa también usa `VITE_BASE_PATH=/viajex/` (detectado en T083) |
 | 3.0.2 | v2.2.0 / v3 | Los documentos SDD y sus anexos se mueven a `SDD/`; solo cambian rutas |
+| 4.0.0 | v3.0.0 / v4 | Pruebas unitarias con Jest + React Testing Library y MSW en Node (`mocks/server.js`), cobertura mínima del 50 %, y E2E con Cypress; sale Vitest (R33–R35) |

@@ -6,12 +6,13 @@ description: "Lista de tareas para implementar el sistema de reserva de vuelos y
 # Tasks: Sistema de reserva de vuelos y hoteles
 
 **Input**: Documentos de diseño en `SDD/`: `plan.md`, `spec.md`, `research.md`, `data-model.md`,
-`contracts/`, `quickstart.md`. Constitución: `constitucion.md` v1.1.0.
+`contracts/`, `quickstart.md`. Constitución: `constitucion.md` v3.0.0.
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/
 
-**Tests**: solo los que exige FR-030: cálculo del total y validaciones, con Vitest + Testing
-Library y únicamente en el cliente. No hay pruebas del servidor mock ni E2E.
+**Tests** (v4): unitarias con Jest + React Testing Library y MSW, con cobertura mínima del 50 %
+(FR-030, FR-043), y al menos 4 E2E con Cypress (FR-044), solo en el cliente. Las fases 1–16 usaban
+Vitest para los 11 casos originales de FR-030; la fase 17 los migra a Jest.
 
 **Organization**: las tareas se agrupan por historia de usuario (US1–US6 = P1–P6 de `spec.md`).
 
@@ -23,6 +24,10 @@ Library y únicamente en el cliente. No hay pruebas del servidor mock ni E2E.
   README y navegadores.
 - El bloque v2 (T055–T075 de la versión 2 de este archivo) nunca se ejecutó y queda reemplazado;
   su texto se conserva en el historial de la rama `tasks`.
+
+**Versión 4** (constitución v3.0.0, spec v4, plan v4.0.0):
+- Las fases 17–19 (T088–T103) cambian Vitest por Jest + React Testing Library con MSW, amplían
+  las pruebas unitarias con cobertura mínima del 50 % y agregan las E2E con Cypress (R33–R35).
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -590,6 +595,63 @@ sin servidor; las pruebas siguen en verde.
 
 ---
 
+## Phase 17: Jest + React Testing Library + MSW (FR-030, FR-043, R33)
+
+- [X] T088 En `client/`: quitar `vitest` y `jsdom`; agregar a `devDependencies` `jest@^30`,
+  `jest-environment-jsdom@^30`, `jest-fixed-jsdom`, `babel-jest@^30`, `@babel/core`,
+  `@babel/preset-env`, `@babel/preset-react` y `@testing-library/jest-dom`. Scripts:
+  `"test": "jest"` y `"test:coverage": "jest --coverage"`. Quitar `test` de `vite.config.js`.
+- [X] T089 Crear `client/babel.config.cjs` (presets env con Node actual y react automático, más el
+  plugin que reemplaza `import.meta.env.BASE_URL` por `'/'`) y `client/jest.config.cjs`:
+  `testEnvironment: 'jest-fixed-jsdom'`, URL `http://localhost/`, transformación de `.mjs` y
+  `until-async`, `testMatch` en `src/`, `collectCoverageFrom` (sin `main.jsx`, `mocks/browser.js`,
+  pruebas ni `src/test/`) y `coverageThreshold` de 50 % en statements, functions y lines (R34).
+- [X] T090 Crear `client/src/mocks/server.js` con `setupServer(...handlers)` y `client/jest.setup.js`
+  con `@testing-library/jest-dom`, `server.listen({ onUnhandledRequest: 'error' })`,
+  `resetHandlers` tras cada prueba y `close` al final.
+- [X] T091 Migrar `calculos.test.js`, `validaciones.test.js` y `FormularioReserva.test.jsx` a las
+  globales de Jest (`jest.fn()`), sin cambiar sus casos. Verificar que pasen los 11.
+- [X] T092 Agregar `coverage/` al `.gitignore` de la raíz.
+
+---
+
+## Phase 18: Pruebas unitarias ampliadas (FR-030, FR-043)
+
+- [X] T093 [P] Crear `client/src/test/utilidades.jsx`: `renderEnRuta(ruta)` (App en
+  `MemoryRouter`), `reservaCusco`, `crearReserva()` y `limpiarReservas()` vía GraphQL.
+- [X] T094 [P] Crear `client/src/lib/formatos.test.js` (CLP y fechas) y `client/src/lib/api.test.js`:
+  listado REST, consulta GraphQL, HTTP 500, red caída, errores GraphQL y cancelación, con
+  `server.use`.
+- [X] T095 [P] Crear `client/src/mocks/persistencia.test.js` (guardar, cargar, datos inválidos,
+  fallo del almacenamiento) y `client/src/mocks/handlers.test.js` (crear, listar, consultar,
+  actualizar y eliminar reservas; opciones de otro destino; restauración desde `localStorage`).
+- [X] T096 [P] Crear `client/src/components/Tarjetas.test.jsx` (tarjetas de vuelo, hotel, tour,
+  destino y reserva, y `MensajeError`) y `client/src/components/SelectorServicios.test.jsx`.
+- [X] T097 Ampliar `FormularioReserva.test.jsx`: total en vivo, fechas inválidas, confirmación
+  válida, cambios de campos y limpieza de errores.
+- [X] T098 Crear `client/src/pages/PaginaInicio.test.jsx` (con 404 y enlace activo),
+  `PaginaDestino.test.jsx`, `PaginaReservas.test.jsx` y `PaginaReserva.test.jsx`: carga, error con
+  reintento, crear, modificar y eliminar (con `window.confirm` simulado), y errores de envío.
+- [X] T099 Ejecutar `npm run test:coverage --prefix client`: todas en verde y cobertura ≥ 50 % en
+  statements, functions y lines.
+
+---
+
+## Phase 19: Pruebas E2E con Cypress (FR-044, R35)
+
+- [X] T100 Agregar a `devDependencies` `cypress@^16` y `start-server-and-test`. Scripts:
+  `cy:open`, `cy:run` y `test:e2e` (levanta Vite en `:5173` y ejecuta `cy:run`). Agregar
+  `client/cypress/screenshots/` y `client/cypress/videos/` al `.gitignore`.
+- [X] T101 Crear `client/cypress.config.js` (`baseUrl` `http://localhost:5173`, sin video) y
+  `client/cypress/support/e2e.js` con los comandos `abrirDestino(nombre)` y `reservarCusco()`.
+- [X] T102 Crear `client/cypress/e2e/viajex.cy.js` con al menos 4 flujos: explorar destinos,
+  validaciones, crear con total en vivo, modificar y recargar, eliminar cancelando y aceptando, y
+  ruta 404.
+- [X] T103 Ejecutar `npm run test:e2e --prefix client` y actualizar los comandos de prueba del
+  `README.md`.
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies (v3)
@@ -604,11 +666,13 @@ sin servidor; las pruebas siguen en verde.
   6. Phase 14 (validación local).
   7. Phase 15 (publicación).
   8. Phase 16 (navegadores).
+  9. Phase 17 (Jest + MSW), Phase 18 (pruebas unitarias) y Phase 19 (Cypress), en v4.
 - **Archivos compartidos en orden secuencial**:
   - `client/package.json`: T055 → T056.
   - `client/src/mocks/resolvers.js` antes de `handlers.js`: T062 → T063 → T064.
   - Páginas: T070 antes de T074–T079.
 - **Paralelizables**:
+  - T093 a T096 (v4), tras T088–T090.
   - T059, T060 y T061.
   - T071 y T072.
   - T076 y T080.

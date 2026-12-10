@@ -2,18 +2,20 @@
 
 **Feature Branch**: `spec` (directorio de la feature: `SDD/`, según `constitucion.md` v2.2.0)
 
-**Constitución**: v2.1.0
+**Constitución**: v3.0.0
 
 **Created**: 2026-11-23
 
-**Status**: Draft (versión 3)
+**Status**: Draft (versión 4)
 
 **Input**: Descripción del usuario: "Especificación: Sistema de reserva de vuelos y hoteles. Deriva de
 `constitucion.md` (v1.0.1). Describe el qué; el cómo va en `plan.md`." Versión 2: "Eliminar el login
 para la demo, usar una API GraphQL mock que funcione en GitHub Pages y conservar las reservas con
 localStorage." Versión 3: "Listado de destinos por REST, fechas y disponibilidad informativas,
 página 404, mejoras de interfaz y accesibilidad, publicación con GitHub Actions y pruebas en varios
-navegadores."
+navegadores." Versión 4: "Pruebas unitarias con Jest y React Testing Library, con MSW para simular
+el backend y al menos 50 % de cobertura en sentencias, funciones y líneas; y al menos 4 pruebas E2E
+con Cypress que simulen acciones del usuario."
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -258,10 +260,18 @@ y recargar una página interna sin error.
 
 **Pruebas**
 
-- **FR-030**: DEBEN existir pruebas con Vitest + Testing Library, solo en el cliente, para el
-  cálculo del total (con vuelo, hotel y tours; sin algún ítem; con distintos pasajeros y noches)
-  y para las validaciones de F8 (sin ítems, pasajeros menores a 1, regreso no posterior a la
-  salida). No se prueban el mock ni flujos de extremo a extremo.
+- **FR-030**: DEBEN existir pruebas unitarias con Jest + React Testing Library, solo en el
+  cliente. Cubren al menos el cálculo del total (con vuelo, hotel y tours; sin algún ítem; con
+  distintos pasajeros y noches) y las validaciones de F8 (sin ítems, pasajeros menores a 1, regreso
+  no posterior a la salida), y además las funciones de apoyo, los componentes, las páginas y la API
+  mock (*ajustado en v4*).
+- **FR-043**: Todas las integraciones con el backend (REST y GraphQL) DEBEN simularse en las
+  pruebas unitarias con MSW, incluidas las respuestas de error. La cobertura total del código DEBE
+  ser de al menos el 50 % en sentencias, funciones y líneas, y la ejecución con cobertura DEBE
+  fallar por debajo de ese umbral (*nuevo en v4*).
+- **FR-044**: DEBEN existir al menos 4 pruebas E2E con Cypress que simulen acciones del usuario en
+  el frontend (explorar, crear, modificar y eliminar reservas, entre otras), sobre la app en el
+  navegador con su API mock (*nuevo en v4*).
 
 **Persistencia, mock y publicación (F9)** — *nuevos en v2*
 
@@ -334,6 +344,9 @@ y recargar una página interna sin error.
 - **SC-009**: En 375, 768 y 1280 px no aparece desplazamiento horizontal en ninguna página.
 - **SC-010**: La matriz del README registra el resultado del ciclo completo en al menos Chrome,
   Firefox y vista móvil, más Edge y Safari cuando hay acceso.
+- **SC-011**: Las pruebas automáticas ejecutan al menos el 50 % de las sentencias, funciones y
+  líneas del código, y al menos 4 recorridos de usuario de principio a fin pasan sin intervención
+  manual.
 
 ## Assumptions
 
@@ -364,7 +377,6 @@ y recargar una página interna sin error.
   "cancelada".
 - **Búsqueda, filtros y ordenamiento**: listados completos en el orden del catálogo.
 - **Administración del catálogo**: destinos, vuelos, hoteles y tours son de solo lectura.
-- **Pruebas del mock y pruebas de extremo a extremo.**
 
 ## Historial de versiones
 
@@ -373,3 +385,4 @@ y recargar una página interna sin error.
 | 1 | v1.1.0 | Versión inicial: login simulado, servidor Apollo mock y reservas en memoria del servidor |
 | 2 | v2.0.0 | Se elimina el login (FR-001 a FR-007 y FR-016). FR-025 se reemplaza por FR-031 (`localStorage`). Se agregan FR-032 (mock en el navegador), FR-033 (GitHub Pages), US6, SC-007 y SC-008 |
 | 3 | v2.1.0 | FR-008 usa REST (`GET /api/destinos`); FR-010 agrega fechas y disponibilidad; FR-033 publica con Actions hacia `gh-pages` y base configurable. Nuevos FR-034 a FR-042 (fechas desde el vuelo, disponibilidad informativa, 404, enlace activo, accesibilidad, cancelación, responsividad, README y navegadores), SC-009 y SC-010 |
+| 4 | v3.0.0 | FR-030 pasa a Jest + React Testing Library y amplía el alcance de las pruebas. Nuevos FR-043 (MSW en las pruebas y cobertura mínima del 50 %), FR-044 (al menos 4 pruebas E2E con Cypress) y SC-011. Se quita de Fuera de alcance "Pruebas del mock y pruebas de extremo a extremo" |
